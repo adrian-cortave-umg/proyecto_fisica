@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Dinámica - Leyes de Newton</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0f1b2d;
+    --blue: #1a73e8;
+    --blue-light: #4a9eff;
+    --accent: #00c2ff;
+    --bg: #f0f4f8;
+    --bg2: #e2e8f0;
+    --card: #ffffff;
+    --text: #1a202c;
+    --text2: #4a5568;
+    --border: #cbd5e0;
+    --red: #e53e3e;
+    --green: #38a169;
+    --orange: #dd6b20;
+    --purple: #805ad5;
+    --radius: 14px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.10);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.15);
+  }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SCREENS ── */
+  .screen {
+    display: none;
+    min-height: 100vh;
+    animation: fadeIn 0.45s cubic-bezier(.4,0,.2,1);
+  }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── MENU ── */
+  #menu {
+    background: var(--navy);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  #menu::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(26,115,232,.13) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(26,115,232,.13) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .menu-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 18px;
+    position: relative;
+  }
+  .menu-title {
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-weight: 800;
+    color: #fff;
+    text-align: center;
+    line-height: 1.15;
+    position: relative;
+    margin-bottom: 14px;
+  }
+  .menu-title span { color: var(--accent); }
+  .menu-sub {
+    color: rgba(255,255,255,.5);
+    font-size: 1rem;
+    margin-bottom: 56px;
+    font-family: 'DM Mono', monospace;
+    position: relative;
+  }
+  .menu-cards {
+    display: flex;
+    gap: 28px;
+    flex-wrap: wrap;
+    justify-content: center;
+    position: relative;
+  }
+  .menu-card {
+    background: rgba(255,255,255,.06);
+    border: 1.5px solid rgba(255,255,255,.12);
+    border-radius: var(--radius);
+    padding: 40px 36px;
+    width: 280px;
+    cursor: pointer;
+    transition: transform .3s cubic-bezier(.4,0,.2,1), background .3s, border-color .3s, box-shadow .3s;
+    text-align: left;
+    backdrop-filter: blur(8px);
+  }
+  .menu-card:hover {
+    transform: translateY(-8px) scale(1.025);
+    background: rgba(26,115,232,.18);
+    border-color: var(--accent);
+    box-shadow: 0 20px 60px rgba(0,194,255,.18);
+  }
+  .menu-card-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: block;
+  }
+  .menu-card-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 10px;
+    line-height: 1.25;
+  }
+  .menu-card-formula {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.5rem;
+    color: var(--accent);
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .menu-card-desc {
+    font-size: .85rem;
+    color: rgba(255,255,255,.5);
+    line-height: 1.6;
+  }
+  .menu-card-arrow {
+    margin-top: 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--blue-light);
+    font-size: .85rem;
+    font-weight: 600;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── SECTION PAGES ── */
+  .section-page { background: var(--bg); }
+  .section-header {
+    background: var(--navy);
+    padding: 24px 40px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .btn-back {
+    background: rgba(255,255,255,.1);
+    border: 1.5px solid rgba(255,255,255,.2);
+    color: #fff;
+    padding: 9px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Syne', sans-serif;
+    font-size: .85rem;
+    font-weight: 600;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn-back:hover { background: rgba(255,255,255,.2); transform: translateX(-3px); }
+  .section-header-info { flex: 1; }
+  .section-header-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .section-header-title {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: #fff;
+  }
+  .section-header-formula {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--accent);
+    margin-left: auto;
+  }
+
+  .section-body { padding: 32px 40px 60px; max-width: 1200px; margin: 0 auto; }
+
+  /* ── LAYOUT GRID ── */
+  .two-col { display: grid; grid-template-columns: 340px 1fr; gap: 28px; margin-bottom: 28px; }
+  @media (max-width: 900px) {
+    .two-col { grid-template-columns: 1fr; }
+    .section-body { padding: 24px 20px 50px; }
+    .section-header { padding: 18px 20px; }
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .card-header {
+    padding: 18px 24px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-header-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--blue);
+    flex-shrink: 0;
+  }
+  .card-header-title {
+    font-size: .95rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .card-body { padding: 22px 24px; }
+
+  /* ── FORM ── */
+  .form-group { margin-bottom: 18px; }
+  .form-label {
+    display: block;
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--text2);
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+    font-family: 'DM Mono', monospace;
+  }
+  .form-input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: .95rem;
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    transition: border-color .2s, box-shadow .2s;
+    outline: none;
+  }
+  .form-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,115,232,.12); }
+  .form-input.error { border-color: var(--red); box-shadow: 0 0 0 3px rgba(229,62,62,.12); }
+  .form-error { font-size: .78rem; color: var(--red); margin-top: 5px; font-family: 'DM Mono', monospace; display: none; }
+  .form-error.show { display: block; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 13px;
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s, transform .15s, box-shadow .2s;
+    margin-top: 6px;
+    letter-spacing: .5px;
+  }
+  .btn-primary:hover {
+    background: var(--blue);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(26,115,232,.35);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* ── RESULTS GRID ── */
+  .results-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .result-card {
+    background: var(--bg);
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    padding: 14px 16px;
+    transition: border-color .2s;
+  }
+  .result-card.highlight {
+    background: var(--navy);
+    border-color: var(--navy);
+    grid-column: span 2;
+  }
+  .result-card.highlight .result-label { color: rgba(255,255,255,.6); }
+  .result-card.highlight .result-value { color: var(--accent); font-size: 1.5rem; }
+  .result-label {
+    font-family: 'DM Mono', monospace;
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+  .result-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.05rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+  .result-value.pos { color: var(--green); }
+  .result-value.neg { color: var(--red); }
+
+  .results-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    color: var(--text2);
+    text-align: center;
+    gap: 12px;
+    font-family: 'DM Mono', monospace;
+    font-size: .85rem;
+    opacity: .6;
+  }
+  .results-placeholder-icon {
+    font-size: 2.5rem;
+    opacity: .3;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── CANVAS CARD ── */
+  .canvas-card { overflow: hidden; }
+  canvas {
+    display: block;
+    width: 100%;
+    background: #fafbfc;
+  }
+
+  /* ── NOTICE ── */
+  .notice {
+    background: linear-gradient(135deg, #ebf8ff, #e6fffa);
+    border: 1px solid #bee3f8;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: .85rem;
+    color: #2c5282;
+    margin-top: 16px;
+    font-family: 'DM Mono', monospace;
+    line-height: 1.6;
+    text-align: center;
+    font-weight: 500;
+  }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 14px 22px;
+    border-top: 1px solid var(--border);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'DM Mono', monospace;
+    font-size: .75rem;
+    color: var(--text2);
+  }
+  .legend-dot {
+    width: 28px; height: 4px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .error-banner {
+    background: #fff5f5;
+    border: 1px solid #fed7d7;
+    border-radius: 9px;
+    padding: 12px 16px;
+    color: var(--red);
+    font-size: .85rem;
+    margin-top: 12px;
+    font-family: 'DM Mono', monospace;
+    display: none;
+  }
+  .error-banner.show { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════ MENU ════════════════════ -->
+<div id="menu" class="screen active">
+  <span class="menu-badge">Fisica - Dinamica</span>
+  <h1 class="menu-title">Calculadora de<br><span>Leyes de Newton</span></h1>
+  <p class="menu-sub">// Selecciona una seccion para comenzar</p>
+  <div class="menu-cards">
+    <div class="menu-card" onclick="showSection('s2')">
+      <span class="menu-card-num">Seccion 01</span>
+      <div class="menu-card-title">Segunda Ley de Newton</div>
+      <div class="menu-card-formula">F = m . a</div>
+      <p class="menu-card-desc">Calcula fuerzas y aceleracion en un plano inclinado con friccion.</p>
+      <div class="menu-card-arrow">Abrir calculadora &rarr;</div>
+    </div>
+    <div class="menu-card" onclick="showSection('s3')">
+      <span class="menu-card-num">Seccion 02</span>
+      <div class="menu-card-title">Tercera Ley de Newton</div>
+      <div class="menu-card-formula">F<sub style="font-size:.7em">acc</sub> = -F<sub style="font-size:.7em">reac</sub></div>
+      <p class="menu-card-desc">Demuestra la accion y reaccion entre dos objetos en contacto.</p>
+      <div class="menu-card-arrow">Abrir simulador &rarr;</div>
+    </div>
+  </div>
+</div>
+
+<!--  2da LEY -->
+<div id="s2" class="screen section-page">
+  <div class="section-header">
+    <button class="btn-back" onclick="showMenu()">&#8592; Menu</button>
+    <div class="section-header-info">
+      <div class="section-header-label">Seccion 01</div>
+      <div class="section-header-title">Segunda Ley de Newton</div>
+    </div>
+    <div class="section-header-formula">F = m &middot; a</div>
+  </div>
+  <div class="section-body">
+    <div class="two-col">
+      <!-- FORM -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-dot"></div>
+          <div class="card-header-title">Parametros del sistema</div>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Masa (kg)</label>
+            <input class="form-input" id="s2-mass" type="number" min="0.01" step="0.1" placeholder="ej: 10">
+            <div class="form-error" id="s2-mass-err">Ingresa una masa valida mayor a 0.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Angulo del plano (deg) [0-90]</label>
+            <input class="form-input" id="s2-angle" type="number" min="0" max="90" step="1" placeholder="ej: 30">
+            <div class="form-error" id="s2-angle-err">El angulo debe estar entre 0 y 90 grados.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Coeficiente de friccion (mu) [0-1]</label>
+            <input class="form-input" id="s2-mu" type="number" min="0" max="1" step="0.01" placeholder="ej: 0.2">
+            <div class="form-error" id="s2-mu-err">El coeficiente debe estar entre 0 y 1.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fuerza aplicada (N) — opcional</label>
+            <input class="form-input" id="s2-force" type="number" min="0" step="1" placeholder="ej: 100 (o dejar 0)">
+            <div class="form-error" id="s2-force-err">La fuerza no puede ser negativa.</div>
+          </div>
+          <div id="s2-error" class="error-banner">Por favor corrige los errores antes de calcular.</div>
+          <button class="btn-primary" onclick="calcS2()">Calcular</button>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-dot" style="background:var(--accent)"></div>
+          <div class="card-header-title">Resultados</div>
+        </div>
+        <div class="card-body" id="s2-results">
+          <div class="results-placeholder">
+            <div class="results-placeholder-icon">[ ? ]</div>
+            <div>Completa los parametros y haz click en Calcular</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CANVAS -->
+    <div class="card canvas-card">
+      <div class="card-header">
+        <div class="card-header-dot" style="background:var(--purple)"></div>
+        <div class="card-header-title">Diagrama de cuerpo libre</div>
+      </div>
+      <canvas id="s2-canvas" height="320"></canvas>
+      <div class="legend" id="s2-legend" style="display:none">
+        <div class="legend-item"><div class="legend-dot" style="background:#e53e3e"></div> Peso (P)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#38a169"></div> Normal (N)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#dd6b20"></div> Friccion (f)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#1a73e8"></div> F aplicada</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#805ad5;height:6px"></div> F neta</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════ 3ra LEY ════════════════════ -->
+<div id="s3" class="screen section-page">
+  <div class="section-header">
+    <button class="btn-back" onclick="showMenu()">&#8592; Menu</button>
+    <div class="section-header-info">
+      <div class="section-header-label">Seccion 02</div>
+      <div class="section-header-title">Tercera Ley de Newton</div>
+    </div>
+    <div class="section-header-formula">F<sub style="font-size:.7em">acc</sub> = -F<sub style="font-size:.7em">reac</sub></div>
+  </div>
+  <div class="section-body">
+    <div class="two-col">
+      <!-- FORM -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-dot"></div>
+          <div class="card-header-title">Parametros del sistema</div>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Fuerza aplicada (N)</label>
+            <input class="form-input" id="s3-force" type="number" min="0.1" step="1" placeholder="ej: 50">
+            <div class="form-error" id="s3-force-err">La fuerza debe ser mayor a 0.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Masa del objeto 1 (kg)</label>
+            <input class="form-input" id="s3-m1" type="number" min="0.01" step="0.1" placeholder="ej: 10">
+            <div class="form-error" id="s3-m1-err">La masa debe ser mayor a 0.</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Masa del objeto 2 (kg)</label>
+            <input class="form-input" id="s3-m2" type="number" min="0.01" step="0.1" placeholder="ej: 5">
+            <div class="form-error" id="s3-m2-err">La masa debe ser mayor a 0.</div>
+          </div>
+          <div id="s3-error" class="error-banner">Por favor corrige los errores antes de simular.</div>
+          <button class="btn-primary" onclick="calcS3()">Simular</button>
+        </div>
+      </div>
+
+      <!-- RESULTS -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-dot" style="background:var(--accent)"></div>
+          <div class="card-header-title">Resultados</div>
+        </div>
+        <div class="card-body" id="s3-results">
+          <div class="results-placeholder">
+            <div class="results-placeholder-icon">[ ? ]</div>
+            <div>Completa los parametros y haz click en Simular</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CANVAS -->
+    <div class="card canvas-card">
+      <div class="card-header">
+        <div class="card-header-dot" style="background:var(--purple)"></div>
+        <div class="card-header-title">Simulacion — Accion y Reaccion</div>
+      </div>
+      <canvas id="s3-canvas" height="300"></canvas>
+      <div class="legend" id="s3-legend" style="display:none">
+        <div class="legend-item"><div class="legend-dot" style="background:#1a73e8"></div> F accion (hacia derecha)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e53e3e"></div> F reaccion (hacia izquierda)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════
+function showSection(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 's2') drawS2Blank();
+  if (id === 's3') { stopS3(); drawS3Blank(); }
+}
+function showMenu() {
+  stopS3();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('menu').classList.add('active');
+}
+
+// ════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════
+function fmt(n) { return parseFloat(n.toFixed(4)); }
+function fmtD(n, d=2) { return n.toFixed(d); }
+
+function setError(inputId, errId, msg) {
+  const inp = document.getElementById(inputId);
+  const err = document.getElementById(errId);
+  inp.classList.add('error');
+  err.textContent = msg;
+  err.classList.add('show');
+}
+function clearError(inputId, errId) {
+  document.getElementById(inputId).classList.remove('error');
+  document.getElementById(errId).classList.remove('show');
+}
+
+// Canvas arrow helper
+function drawArrow(ctx, x1, y1, x2, y2, color, width=2.5, headSize=10) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const len = Math.sqrt(dx*dx+dy*dy);
+  if(len < 2) return;
+  const ux = dx/len, uy = dy/len;
+  const ex = x2 - ux*headSize*0.7, ey = y2 - uy*headSize*0.7;
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(ex,ey);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  const angle = Math.atan2(dy, dx);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - headSize*Math.cos(angle-Math.PI/7), y2 - headSize*Math.sin(angle-Math.PI/7));
+  ctx.lineTo(x2 - headSize*Math.cos(angle+Math.PI/7), y2 - headSize*Math.sin(angle+Math.PI/7));
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function drawLabel(ctx, text, x, y, color='#1a202c', size=12, bg=true) {
+  ctx.font = `bold ${size}px DM Mono, monospace`;
+  const w = ctx.measureText(text).width;
+  if(bg) {
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.beginPath();
+    ctx.roundRect(x - w/2 - 5, y - size/2 - 4, w + 10, size + 8, 4);
+    ctx.fill();
+  }
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+
+// ════════════════════════════════════════════════
+//  SEGUNDA LEY
+// ════════════════════════════════════════════════
+function calcS2() {
+  let valid = true;
+  const mass  = parseFloat(document.getElementById('s2-mass').value);
+  const angle = parseFloat(document.getElementById('s2-angle').value);
+  const mu    = parseFloat(document.getElementById('s2-mu').value);
+  const fApp  = parseFloat(document.getElementById('s2-force').value) || 0;
+
+  clearError('s2-mass','s2-mass-err');
+  clearError('s2-angle','s2-angle-err');
+  clearError('s2-mu','s2-mu-err');
+  clearError('s2-force','s2-force-err');
+  document.getElementById('s2-error').classList.remove('show');
+
+  if(isNaN(mass)||mass<=0)       { setError('s2-mass','s2-mass-err','Ingresa una masa valida mayor a 0.'); valid=false; }
+  if(isNaN(angle)||angle<0||angle>90){ setError('s2-angle','s2-angle-err','El angulo debe estar entre 0 y 90 grados.'); valid=false; }
+  if(isNaN(mu)||mu<0||mu>1)      { setError('s2-mu','s2-mu-err','El coeficiente debe estar entre 0 y 1.'); valid=false; }
+  if(fApp<0)                     { setError('s2-force','s2-force-err','La fuerza no puede ser negativa.'); valid=false; }
+  if(!valid){ document.getElementById('s2-error').classList.add('show'); return; }
+
+  const g    = 9.8;
+  const rad  = angle * Math.PI / 180;
+  const P    = mass * g;
+  const Ppar = mass * g * Math.sin(rad);
+  const N    = mass * g * Math.cos(rad);
+  const f    = mu * N;
+  const Fnet = fApp - Ppar - f;
+  const a    = Fnet / mass;
+
+  const res = document.getElementById('s2-results');
+  res.innerHTML = `
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="result-label">Peso (P)</div>
+        <div class="result-value">${fmtD(P,3)} N</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label">Comp. paralela (P||)</div>
+        <div class="result-value">${fmtD(Ppar,3)} N</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label">Fuerza normal (N)</div>
+        <div class="result-value">${fmtD(N,3)} N</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label">Friccion (f)</div>
+        <div class="result-value">${fmtD(f,3)} N</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label">F. neta (Fneta)</div>
+        <div class="result-value ${Fnet>=0?'pos':'neg'}">${fmtD(Fnet,3)} N</div>
+      </div>
+      <div class="result-card highlight">
+        <div class="result-label">Aceleracion (a) — resultado principal</div>
+        <div class="result-value">${fmtD(a,4)} m/s²</div>
+      </div>
+    </div>
+  `;
+  drawS2({mass,angle,mu,fApp,P,Ppar,N,f,Fnet,a});
+  document.getElementById('s2-legend').style.display='flex';
+}
+
+function drawS2Blank() {
+  const canvas = document.getElementById('s2-canvas');
+  const cw = canvas.offsetWidth; canvas.width = cw; canvas.height = 320;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,cw,320);
+  ctx.fillStyle='#f7f8fa'; ctx.fillRect(0,0,cw,320);
+  ctx.fillStyle='#a0aec0';
+  ctx.font='14px DM Mono, monospace';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('Ingresa los parametros y presiona Calcular para ver el diagrama.',cw/2,160);
+}
+
+function drawS2(d) {
+  const canvas = document.getElementById('s2-canvas');
+  const cw = canvas.offsetWidth; canvas.width = cw; canvas.height = 320;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,cw,320);
+  ctx.fillStyle='#f7f8fa'; ctx.fillRect(0,0,cw,320);
+
+  const rad = d.angle * Math.PI / 180;
+  const baseX = 50, baseY = 290;
+  const planeLen = Math.min(cw - 120, 500);
+  const planeH = planeLen * Math.tan(rad);
+  const topX = baseX, topY = baseY - Math.min(planeH, 260);
+  const rightX = baseX + planeLen * Math.cos(rad) / (planeH > 260 ? planeH/260 : 1);
+  const rightY = baseY;
+
+  // Adjust for large angles
+  const scaleF = planeH > 260 ? 260/planeH : 1;
+  const tX = baseX + planeLen * Math.cos(rad) * scaleF;
+  const tY = baseY - planeLen * Math.sin(rad) * scaleF;
+
+  // Ground
+  ctx.beginPath(); ctx.moveTo(baseX-10, baseY); ctx.lineTo(cw-20, baseY);
+  ctx.strokeStyle='#cbd5e0'; ctx.lineWidth=2; ctx.stroke();
+
+  // Plane triangle fill
+  ctx.beginPath();
+  ctx.moveTo(baseX, baseY);
+  ctx.lineTo(tX, tY);
+  ctx.lineTo(tX, baseY);
+  ctx.closePath();
+  ctx.fillStyle='rgba(26,115,232,0.07)';
+  ctx.fill();
+  ctx.strokeStyle='#3182ce'; ctx.lineWidth=2.5; ctx.stroke();
+
+  // Angle arc
+  if(d.angle>0) {
+    ctx.beginPath();
+    ctx.arc(tX, baseY, 28, -Math.PI, -Math.PI+rad, false);
+    ctx.strokeStyle='#718096'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.font='bold 11px DM Mono, monospace';
+    ctx.fillStyle='#718096'; ctx.textAlign='center';
+    ctx.fillText(d.angle+'°', tX-42, baseY-12);
+  }
+
+  // Block position (2/3 of the way up the plane)
+  const t = 0.55;
+  const bCx = baseX + (tX-baseX)*t;
+  const bCy = baseY + (tY-baseY)*t;
+  const bSize = 34;
+  const perpX = -Math.sin(rad), perpY = -Math.cos(rad);
+  const paraX =  Math.cos(rad), paraY = -Math.sin(rad);
+
+  // Block rotated
+  ctx.save();
+  ctx.translate(bCx, bCy);
+  ctx.rotate(-rad);
+  ctx.fillStyle='#2d3748';
+  ctx.beginPath(); ctx.roundRect(-bSize/2,-bSize,-bSize/2+bSize,bSize,4); ctx.fill();
+  // Block shine
+  ctx.fillStyle='rgba(255,255,255,0.12)';
+  ctx.fillRect(-bSize/2+4,-bSize+4,bSize-8,10);
+  ctx.restore();
+
+  // Scale vectors
+  const maxForce = Math.max(d.P, d.Ppar, d.N, Math.abs(d.f), Math.abs(d.Fnet), d.fApp, 1);
+  const maxLen = 100;
+  function sLen(val) { return Math.max(4, Math.abs(val)/maxForce * maxLen); }
+
+  // Weight (straight down)
+  const wLen = sLen(d.P);
+  drawArrow(ctx, bCx, bCy, bCx, bCy+wLen, '#e53e3e', 2.5);
+  drawLabel(ctx, 'P='+fmtD(d.P,1)+'N', bCx, bCy+wLen+16, '#e53e3e');
+
+  // Normal (perpendicular to plane, outward)
+  const nLen = sLen(d.N);
+  drawArrow(ctx, bCx, bCy, bCx+perpX*nLen, bCy+perpY*nLen, '#38a169', 2.5);
+  drawLabel(ctx, 'N='+fmtD(d.N,1)+'N', bCx+perpX*(nLen+22), bCy+perpY*(nLen+22), '#38a169');
+
+  // Friction (along plane, opposing motion)
+  if(d.f > 0.01) {
+    const frSign = d.Fnet >= 0 ? -1 : 1;
+    const fLen = sLen(d.f);
+    drawArrow(ctx, bCx, bCy, bCx+paraX*frSign*fLen, bCy+paraY*frSign*fLen, '#dd6b20', 2.5);
+    drawLabel(ctx, 'f='+fmtD(d.f,1)+'N', bCx+paraX*frSign*(fLen+22), bCy+paraY*frSign*(fLen+22), '#dd6b20');
+  }
+
+  // Applied force (along plane, up)
+  if(d.fApp > 0.01) {
+    const faLen = sLen(d.fApp);
+    drawArrow(ctx, bCx, bCy, bCx+paraX*faLen, bCy+paraY*faLen, '#1a73e8', 2.5);
+    drawLabel(ctx, 'F='+fmtD(d.fApp,1)+'N', bCx+paraX*(faLen+22), bCy+paraY*(faLen+22), '#1a73e8');
+  }
+
+  // Net force (along plane)
+  if(Math.abs(d.Fnet) > 0.01) {
+    const fnSign = d.Fnet >= 0 ? 1 : -1;
+    const fnLen = sLen(Math.abs(d.Fnet));
+    drawArrow(ctx, bCx+perpX*18, bCy+perpY*18, bCx+perpX*18+paraX*fnSign*fnLen, bCy+perpY*18+paraY*fnSign*fnLen, '#805ad5', 4);
+    drawLabel(ctx, 'Fn='+fmtD(d.Fnet,1)+'N', bCx+perpX*18+paraX*fnSign*(fnLen+22), bCy+perpY*18+paraY*fnSign*(fnLen+22), '#805ad5');
+  }
+
+  // Accel indicator
+  const aText = 'a = ' + fmtD(d.a,3) + ' m/s²';
+  ctx.font='bold 13px Syne, sans-serif';
+  const tw = ctx.measureText(aText).width;
+  ctx.fillStyle='rgba(26,115,232,0.1)';
+  ctx.beginPath(); ctx.roundRect(cw-tw-30, 12, tw+20, 30, 8); ctx.fill();
+  ctx.fillStyle='#1a73e8'; ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.fillText(aText, cw-tw-20, 27);
+}
+
+// ════════════════════════════════════════════════
+//  TERCERA LEY — ANIMATION ENGINE (Improved)
+// ════════════════════════════════════════════════
+let s3AnimFrame = null;
+let s3State = null;
+
+function stopS3() {
+  if(s3AnimFrame) { cancelAnimationFrame(s3AnimFrame); s3AnimFrame = null; }
+  s3State = null;
+}
+
+function calcS3() {
+  let valid = true;
+  const F  = parseFloat(document.getElementById('s3-force').value);
+  const m1 = parseFloat(document.getElementById('s3-m1').value);
+  const m2 = parseFloat(document.getElementById('s3-m2').value);
+
+  clearError('s3-force','s3-force-err');
+  clearError('s3-m1','s3-m1-err');
+  clearError('s3-m2','s3-m2-err');
+  document.getElementById('s3-error').classList.remove('show');
+
+  if(isNaN(F)||F<=0)  { setError('s3-force','s3-force-err','La fuerza debe ser mayor a 0.'); valid=false; }
+  if(isNaN(m1)||m1<=0){ setError('s3-m1','s3-m1-err','La masa debe ser mayor a 0.'); valid=false; }
+  if(isNaN(m2)||m2<=0){ setError('s3-m2','s3-m2-err','La masa debe ser mayor a 0.'); valid=false; }
+  if(!valid){ document.getElementById('s3-error').classList.add('show'); return; }
+
+  const a1 =  F / m1;
+  const a2 = -F / m2;
+
+  const res = document.getElementById('s3-results');
+  res.innerHTML = `
+    <div class="results-grid">
+      <div class="result-card">
+        <div class="result-label">F. de accion</div>
+        <div class="result-value pos">+${fmtD(F,3)} N</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label">F. de reaccion</div>
+        <div class="result-value neg">${fmtD(-F,3)} N</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label">Aceleracion obj.1</div>
+        <div class="result-value pos">${fmtD(a1,4)} m/s²</div>
+      </div>
+      <div class="result-card">
+        <div class="result-label">Aceleracion obj.2</div>
+        <div class="result-value neg">${fmtD(a2,4)} m/s²</div>
+      </div>
+    </div>
+    <div class="notice">Las fuerzas son iguales en magnitud pero opuestas en direccion.<br>|F_accion| = |F_reaccion| = ${fmtD(F,3)} N</div>
+  `;
+  document.getElementById('s3-legend').style.display='flex';
+  stopS3();
+  startS3Anim(F, m1, m2);
+}
+
+function drawS3Blank() {
+  const canvas = document.getElementById('s3-canvas');
+  const cw = canvas.offsetWidth; canvas.width = cw; canvas.height = 300;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,cw,300);
+  ctx.fillStyle='#f7f8fa'; ctx.fillRect(0,0,cw,300);
+  ctx.fillStyle='#a0aec0';
+  ctx.font='14px DM Mono, monospace';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('Ingresa los parametros y presiona Simular para ver la animacion.',cw/2,150);
+}
+
+function startS3Anim(F, m1, m2) {
+  const canvas = document.getElementById('s3-canvas');
+
+  // Physics constants for animation
+  const SPRING_K     = 0.018;   // spring stiffness
+  const DAMPING      = 0.88;    // velocity damping per frame
+  const REST_GAP     = 60;      // resting gap between boxes (px)
+  const PUSH_PERIOD  = 180;     // frames per full push cycle
+  const SQUEEZE_PEAK = 22;      // max px each box moves inward during push
+  const REBOUND_SCALE = 1.35;   // how far they fly apart relative to squeeze
+
+  // Box sizes relative to mass
+  const BASE_SIZE = 54;
+  const massRatio = m1 / (m1 + m2);
+  const b1W = BASE_SIZE + Math.min(massRatio * 60, 40);
+  const b2W = BASE_SIZE + Math.min((1-massRatio) * 60, 40);
+  const BOX_H = 56;
+
+  // State machine phases: 0=approach, 1=squeeze, 2=rebound, 3=drift&return
+  s3State = {
+    phase: 0,
+    tick: 0,
+    // positions are offsets from neutral — negative = closer together
+    x1: 0, x2: 0,   // centre offsets of box1/box2 from their neutral X
+    v1: 0, v2: 0,
+    particles: [],
+    impactDone: false,
+    glowAlpha: 0,
+  };
+
+  function spawnParticles(cx, cy) {
+    for(let i=0; i<18; i++) {
+      const angle = (Math.random()*2*Math.PI);
+      const speed = 1.5 + Math.random()*3.5;
+      s3State.particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(angle)*speed,
+        vy: Math.sin(angle)*speed,
+        life: 1, decay: 0.025+Math.random()*0.02,
+        r: 2+Math.random()*3,
+        color: Math.random()>0.5 ? '#1a73e8' : '#e53e3e'
+      });
+    }
+  }
+
+  function tick() {
+    const cw = canvas.offsetWidth;
+    canvas.width = cw; canvas.height = 300;
+    const ctx = canvas.getContext('2d');
+    const H = 300;
+
+    ctx.clearRect(0,0,cw,H);
+    // Background
+    ctx.fillStyle='#f7f8fa'; ctx.fillRect(0,0,cw,H);
+
+    // Grid lines subtle
+    ctx.strokeStyle='rgba(203,213,224,0.5)'; ctx.lineWidth=1;
+    for(let i=0;i<H;i+=40){ ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(cw,i); ctx.stroke(); }
+    for(let i=0;i<cw;i+=60){ ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,H); ctx.stroke(); }
+
+    const st = s3State;
+    st.tick++;
+
+    // ── PHASE MACHINE ──────────────────────────────
+    const phase = Math.floor(st.tick / PUSH_PERIOD) % 3;
+    const pTick = st.tick % PUSH_PERIOD;
+    const prog  = pTick / PUSH_PERIOD; // 0..1 within this phase
+
+    // Neutral centers
+    const midX = cw / 2;
+    const cy   = H / 2 - 10;
+    const b1NX = midX - REST_GAP/2 - b1W/2;
+    const b2NX = midX + REST_GAP/2 + b2W/2;
+
+    let b1cx, b2cx;
+    let arrowAlpha  = 1;
+    let contactGlow = 0;
+
+    if(phase === 0) {
+      // Idle: gentle breathing bob
+      const bob = Math.sin(prog * Math.PI * 2) * 2.5;
+      b1cx = b1NX + bob;
+      b2cx = b2NX - bob;
+      arrowAlpha = 0.65 + Math.sin(prog*Math.PI*2)*0.2;
+      st.impactDone = false;
+      st.glowAlpha  = 0;
+    } else if(phase === 1) {
+      // Approach — ease in, then squeeze into contact
+      const eased = easeInCubic(Math.min(prog * 2.2, 1));
+      const squeeze = eased * SQUEEZE_PEAK;
+      b1cx = b1NX + squeeze;
+      b2cx = b2NX - squeeze;
+      arrowAlpha = 0.4 + prog * 0.6;
+      contactGlow = eased;
+
+      // Spawn impact particles once at collision point
+      if(!st.impactDone && prog > 0.42) {
+        spawnParticles(midX, cy);
+        st.impactDone = true;
+      }
+      st.glowAlpha = contactGlow;
+    } else {
+      // Rebound — spring outward, oscillate back to rest
+      const t = prog;
+      // Underdamped spring: x(t) = A*e^(-zt)*cos(wt)
+      const A = SQUEEZE_PEAK * REBOUND_SCALE;
+      const z = 3.5;   // damping coefficient
+      const w = 10;    // angular freq
+      const rebound = A * Math.exp(-z*t) * Math.cos(w*t*Math.PI);
+      b1cx = b1NX - rebound;
+      b2cx = b2NX + rebound;
+      arrowAlpha = 0.85;
+      st.glowAlpha = Math.max(0, st.glowAlpha - 0.04);
+    }
+
+    // ── SURFACE / GROUND ────────────────────────────
+    const groundY = cy + BOX_H/2 + 18;
+    const grad = ctx.createLinearGradient(0, groundY, 0, groundY+12);
+    grad.addColorStop(0,'#cbd5e0'); grad.addColorStop(1,'transparent');
+    ctx.fillStyle=grad; ctx.fillRect(40,groundY,cw-80,12);
+    ctx.strokeStyle='#94a3b8'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(40,groundY); ctx.lineTo(cw-40,groundY); ctx.stroke();
+
+    // Shadow under boxes
+    function drawShadow(cx, bW) {
+      const sg = ctx.createRadialGradient(cx,groundY+2,2,cx,groundY+2,bW*0.7);
+      sg.addColorStop(0,'rgba(0,0,0,0.18)');
+      sg.addColorStop(1,'transparent');
+      ctx.fillStyle=sg;
+      ctx.beginPath();
+      ctx.ellipse(cx, groundY+4, bW*0.6, 7, 0, 0, Math.PI*2);
+      ctx.fill();
+    }
+    drawShadow(b1cx, b1W);
+    drawShadow(b2cx, b2W);
+
+    // ── CONTACT GLOW ────────────────────────────────
+    if(st.glowAlpha > 0.01) {
+      const cg = ctx.createRadialGradient(midX,cy,2,midX,cy,55);
+      cg.addColorStop(0,`rgba(251,211,141,${st.glowAlpha*0.6})`);
+      cg.addColorStop(0.5,`rgba(255,152,0,${st.glowAlpha*0.2})`);
+      cg.addColorStop(1,'transparent');
+      ctx.fillStyle=cg; ctx.fillRect(0,0,cw,H);
+    }
+
+    // ── PARTICLES ────────────────────────────────────
+    for(let i=st.particles.length-1;i>=0;i--) {
+      const p=st.particles[i];
+      p.x+=p.vx; p.y+=p.vy; p.vy+=0.12;
+      p.life-=p.decay;
+      if(p.life<=0){ st.particles.splice(i,1); continue; }
+      ctx.globalAlpha=p.life;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
+      ctx.fillStyle=p.color; ctx.fill();
+      ctx.globalAlpha=1;
+    }
+
+    // ── BOXES ────────────────────────────────────────
+    function drawBox(cx, bW, label, massLabel, colorA, colorB) {
+      const x = cx - bW/2, y = cy - BOX_H/2;
+      // Main fill
+      const bg = ctx.createLinearGradient(x,y,x,y+BOX_H);
+      bg.addColorStop(0, colorA);
+      bg.addColorStop(1, colorB);
+      ctx.fillStyle=bg;
+      ctx.beginPath(); ctx.roundRect(x,y,bW,BOX_H,8); ctx.fill();
+
+      // Border
+      ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.roundRect(x,y,bW,BOX_H,8); ctx.stroke();
+
+      // Shine
+      const shine = ctx.createLinearGradient(x,y,x,y+BOX_H*0.45);
+      shine.addColorStop(0,'rgba(255,255,255,0.22)');
+      shine.addColorStop(1,'rgba(255,255,255,0)');
+      ctx.fillStyle=shine;
+      ctx.beginPath(); ctx.roundRect(x+2,y+2,bW-4,BOX_H*0.45,6); ctx.fill();
+
+      // Label
+      ctx.font='bold 13px Syne, sans-serif';
+      ctx.fillStyle='rgba(255,255,255,0.95)';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(label, cx, cy-8);
+      ctx.font='11px DM Mono, monospace';
+      ctx.fillStyle='rgba(255,255,255,0.65)';
+      ctx.fillText(massLabel, cx, cy+9);
+    }
+
+    drawBox(b1cx, b1W, 'Obj 1', m1+'kg', '#2b4f9e', '#1a3a7a');
+    drawBox(b2cx, b2W, 'Obj 2', m2+'kg', '#8b2929', '#6b1a1a');
+
+    // ── ARROWS ───────────────────────────────────────
+    const arrowY1 = cy - 14;   // action arrow row
+    const arrowY2 = cy + 14;   // reaction arrow row
+    const arrowAlphaFinal = arrowAlpha;
+
+    // Arrow shaft start/end: from box edge inward
+    const aStart = b1cx + b1W/2;
+    const aEnd   = b2cx - b2W/2;
+    const aMid   = (aStart + aEnd) / 2;
+
+    ctx.globalAlpha = arrowAlphaFinal;
+
+    if(aEnd - aStart > 8) {
+      // Action arrow (left -> right) top lane
+      drawArrow(ctx, aStart+4, arrowY1, aEnd-4, arrowY1, '#1a73e8', 3, 11);
+      // Reaction arrow (right -> left) bottom lane
+      drawArrow(ctx, aEnd-4, arrowY2, aStart+4, arrowY2, '#e53e3e', 3, 11);
+    }
+
+    // Arrow labels with pill backgrounds
+    function arrowPill(text, x, y, bg, tc) {
+      ctx.font='bold 11px DM Mono, monospace';
+      const tw = ctx.measureText(text).width;
+      ctx.fillStyle=bg;
+      ctx.beginPath(); ctx.roundRect(x-tw/2-6,y-9,tw+12,18,5); ctx.fill();
+      ctx.fillStyle=tc; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(text, x, y);
+    }
+    arrowPill('F_acc = +'+fmtD(F,1)+'N', aMid, arrowY1-16, 'rgba(26,115,232,0.15)', '#1a73e8');
+    arrowPill('F_reac = -'+fmtD(F,1)+'N', aMid, arrowY2+16, 'rgba(229,62,62,0.15)', '#c53030');
+
+    ctx.globalAlpha = 1;
+
+    // ── OBJECT LABELS UNDER GROUND ──────────────────
+    ctx.font='11px DM Mono, monospace';
+    ctx.fillStyle='#718096'; ctx.textAlign='center';
+    ctx.fillText('a1 = +'+fmtD(F/m1,3)+' m/s^2', b1cx, groundY+24);
+    ctx.fillText('a2 = -'+fmtD(F/m2,3)+' m/s^2', b2cx, groundY+24);
+
+    // ── PHASE INDICATOR ────────────────────────────
+    const phases = ['En reposo','Contacto — Accion/Reaccion','Rebote — Separacion'];
+    const phaseColors = ['#718096','#dd6b20','#805ad5'];
+    ctx.font='bold 11px DM Mono, monospace';
+    ctx.fillStyle=phaseColors[phase]; ctx.textAlign='left';
+    ctx.fillText('[ '+phases[phase]+' ]', 14, H-12);
+
+    s3AnimFrame = requestAnimationFrame(tick);
+  }
+
+  s3AnimFrame = requestAnimationFrame(tick);
+}
+
+function easeInCubic(t) { return t*t*t; }
+
+// ── Init blank canvases on load
+window.addEventListener('load', () => {
+  drawS2Blank();
+  drawS3Blank();
+});
+window.addEventListener('resize', () => {
+  const s2 = document.getElementById('s2');
+  const s3 = document.getElementById('s3');
+  if(s2.classList.contains('active')) drawS2Blank();
+  if(s3.classList.contains('active') && !s3State) drawS3Blank();
+});
+</script>
+</body>
+</html>
